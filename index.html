@@ -38,7 +38,7 @@
         <button class="nav-btn" data-tab="restaurants">
           <span class="nav-ico">🍜</span>
           <span>근처 맛집</span>
-          <span class="nav-badge" id="navRestCount">17</span>
+          <span class="nav-badge" id="navRestCount">38</span>
         </button>
         <button class="nav-btn" data-tab="tickets">
           <span class="nav-ico">🎫</span>
@@ -210,6 +210,8 @@
             <button class="filter-chip" data-area="toshimaen">⚡ 도시마엔 (해리포터)</button>
             <button class="filter-chip" data-area="ikebukuro">🚆 이케부쿠로</button>
             <button class="filter-chip" data-area="shibuya">🌃 시부야 · 하라주쿠</button>
+            <button class="filter-chip" data-area="ginza">✨ 긴자 · 도쿄역</button>
+            <button class="filter-chip" data-area="etc">📍 기타 (우에노·아사쿠사 등)</button>
           </div>
         </div>
 
@@ -228,7 +230,11 @@
         </div>
 
         <div class="filter-search-row">
-          <input type="text" id="restSearchInput" class="search-input" placeholder="맛집 이름, 메뉴(예: 규카츠, 와규, 버터맥주, 유자) 검색..." />
+          <input type="text" id="restSearchInput" class="search-input" placeholder="맛집 이름, 메뉴(예: 몬자야키, 푸딩, 텐푸라, 야키토리, 카메스시) 검색..." />
+          <label class="toggle-chip">
+            <input type="checkbox" id="filterUserListOnly" />
+            <span>📌 내 구글리스트만</span>
+          </label>
           <label class="toggle-chip">
             <input type="checkbox" id="filterSavedOnly" />
             <span>❤️ 찜한 맛집만</span>
@@ -484,6 +490,8 @@
               <option value="toshimaen">도시마엔 (해리포터)</option>
               <option value="ikebukuro">이케부쿠로</option>
               <option value="shibuya">시부야 · 하라주쿠</option>
+              <option value="ginza">긴자 · 도쿄역</option>
+              <option value="etc">기타 (우에노·아사쿠사 등)</option>
             </select>
           </div>
           <div class="form-field">

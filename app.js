@@ -6,7 +6,7 @@
   const STORAGE_KEY = "js_couple_travel_log_v1";
 
   const DAY_META = {
-    1: { label: "Day 1 · 12월 2일 (수)", sub: "인천 출국 → 나리타 → 스카이라이너 → 신주쿠 체크인 & 야경", color: "#2B4C7E" },
+    1: { label: "Day 1 · 12월 2일 (수)", sub: "인천 출국 → 나리타 → 스카이라이너 → 신주쿠 체크인 → 도쿄도청사 야경", color: "#2B4C7E" },
     2: { label: "Day 2 · 12월 3일 (목)", sub: "해리포터(09:00) → 카메스시 → 시부야 꼼데·파르코 → 신주쿠 돈키호테", color: "#2E7D5B" },
     3: { label: "Day 3 · 12월 4일 (금)", sub: "체크아웃 → N'EX 9호(08:05) → 나리타 T3 → 인천 귀국", color: "#C97A1A" }
   };
@@ -25,14 +25,18 @@
     shinjuku: [35.6948, 139.7025],
     toshimaen: [35.7435, 139.6485],
     ikebukuro: [35.7290, 139.7115],
-    shibuya: [35.6590, 139.7015]
+    shibuya: [35.6590, 139.7015],
+    ginza: [35.6705, 139.7635],
+    etc: [35.7105, 139.7740]
   };
 
   const AREA_LABELS = {
     shinjuku: "신주쿠 (호텔 주변)",
     toshimaen: "도시마엔 (해리포터)",
     ikebukuro: "이케부쿠로",
-    shibuya: "시부야 · 하라주쿠"
+    shibuya: "시부야 · 하라주쿠",
+    ginza: "긴자 · 도쿄역",
+    etc: "기타 (우에노·아사쿠사 등)"
   };
 
   const CAT_LABELS = {
@@ -56,7 +60,7 @@
   let showMapRestaurants = true;
   let focusedStopId = null;
 
-  let restFilters = { area: "all", cat: "all", query: "", savedOnly: false };
+  let restFilters = { area: "all", cat: "all", query: "", savedOnly: false, userListOnly: false };
   let ticketDayFilter = "all";
   let dateLogFilters = { cat: "all", query: "" };
 
@@ -685,22 +689,25 @@
     if (!listEl) return;
 
     let picks = [];
+    const prioritizeMine = (arr) =>
+      [...arr].sort((a, b) => (b.fromUserList ? 2 : 0) + (b.saved ? 1 : 0) - ((a.fromUserList ? 2 : 0) + (a.saved ? 1 : 0)));
+
     if (selectedDay === 1 || selectedDay === "1") {
-      titleEl.textContent = "🍜 Day 1 · 신주쿠 그란벨 호텔 도보권 맛집";
-      descEl.textContent = "체크인 후 바로 걸어갈 수 있는 신주쿠 규카츠 · 야키니쿠 · 라멘 · 골든가이";
-      picks = state.restaurants.filter((r) => r.area === "shinjuku").slice(0, 6);
+      titleEl.textContent = "🍜 Day 1 · 신주쿠 호텔 & 도쿄도청사 근처 맛집";
+      descEl.textContent = "내 구글리스트 신주쿠 맛집(텐푸라·야키토리·이자카야·몬자·라멘)이 우선 표시됩니다";
+      picks = prioritizeMine(state.restaurants.filter((r) => r.area === "shinjuku")).slice(0, 6);
     } else if (selectedDay === 2 || selectedDay === "2") {
-      titleEl.textContent = "🍜 Day 2 · 해리포터(도시마엔) · 이케부쿠로 · 시부야 맛집";
-      descEl.textContent = "스튜디오 투어 직후 동선에 딱 맞는 점심·카페·저녁 데이트 추천";
-      picks = state.restaurants.filter((r) => ["toshimaen", "ikebukuro", "shibuya"].includes(r.area)).slice(0, 6);
+      titleEl.textContent = "🍜 Day 2 · 카메스시(도시마엔) & 시부야 파르코 근처 맛집";
+      descEl.textContent = "해리포터 직후 카메스시 + 시부야 쇼핑 동선 주변 내 구글리스트 맛집";
+      picks = prioritizeMine(state.restaurants.filter((r) => ["toshimaen", "shibuya", "ikebukuro"].includes(r.area))).slice(0, 6);
     } else if (selectedDay === 3 || selectedDay === "3") {
       titleEl.textContent = "🍜 Day 3 · 신주쿠 출발 전 / 마지막 밤 추천";
-      descEl.textContent = "아침 08:05 N'EX 탑승 전엔 편의점 조식 추천 · 전날 밤 호텔 주변 스팟";
-      picks = state.restaurants.filter((r) => r.area === "shinjuku").slice(0, 4);
+      descEl.textContent = "아침 08:05 N'EX 탑승 전 간단 조식 또는 호텔 주변 스팟";
+      picks = prioritizeMine(state.restaurants.filter((r) => r.area === "shinjuku")).slice(0, 4);
     } else {
-      titleEl.textContent = "🍜 동선별 베스트 추천 맛집 (찜 & 핵심 픽)";
+      titleEl.textContent = "🍜 내 구글리스트 & 동선별 핵심 추천 맛집";
       descEl.textContent = "카드를 클릭하면 위 지도에서 위치가 바로 표시됩니다";
-      picks = [...state.restaurants].sort((a, b) => (b.saved ? 1 : 0) - (a.saved ? 1 : 0)).slice(0, 6);
+      picks = prioritizeMine(state.restaurants).slice(0, 6);
     }
 
     listEl.innerHTML = picks
@@ -798,6 +805,7 @@
       if (restFilters.area !== "all" && r.area !== restFilters.area) return false;
       if (restFilters.cat !== "all" && r.category !== restFilters.cat) return false;
       if (restFilters.savedOnly && !r.saved) return false;
+      if (restFilters.userListOnly && !r.fromUserList) return false;
       if (q) {
         const hay = `${r.name} ${r.nameJp || ""} ${r.signature} ${r.tip} ${r.areaLabel} ${r.categoryLabel}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -819,6 +827,7 @@
               <div class="rest-top">
                 <div>
                   <div class="rest-badges">
+                    ${r.fromUserList ? `<span class="pill-tag" style="background:var(--accent-coral-soft); color:var(--accent-coral);">📌 내 구글리스트</span>` : ""}
                     <span class="pill-tag area">${escapeHtml(r.areaLabel)}</span>
                     <span class="pill-tag cat">${emoji} ${escapeHtml(r.categoryLabel)}</span>
                     <span class="pill-tag">Day ${r.recommendedDay} 추천</span>
@@ -1356,6 +1365,11 @@
 
     document.getElementById("restSearchInput").addEventListener("input", (e) => {
       restFilters.query = e.target.value;
+      renderRestaurants();
+    });
+
+    document.getElementById("filterUserListOnly").addEventListener("change", (e) => {
+      restFilters.userListOnly = e.target.checked;
       renderRestaurants();
     });
 
