@@ -7,7 +7,7 @@
 
   const DAY_META = {
     1: { label: "Day 1 · 12월 2일 (수)", sub: "인천 출국 → 나리타 → 스카이라이너 → 신주쿠 체크인 & 야경", color: "#2B4C7E" },
-    2: { label: "Day 2 · 12월 3일 (목)", sub: "해리포터 스튜디오(09:00) → 이케부쿠로 → 시부야 · 롯폰기", color: "#2E7D5B" },
+    2: { label: "Day 2 · 12월 3일 (목)", sub: "해리포터(09:00) → 카메스시 → 시부야 꼼데·파르코 → 신주쿠 돈키호테", color: "#2E7D5B" },
     3: { label: "Day 3 · 12월 4일 (금)", sub: "체크아웃 → N'EX 9호(08:05) → 나리타 T3 → 인천 귀국", color: "#C97A1A" }
   };
 
@@ -81,6 +81,15 @@
           // Ensure encrypted vault is always synced from latest APP_DATA & no plaintext codes remain cached
           parsed.encryptedTicketVault = window.APP_DATA.encryptedTicketVault;
           parsed.tickets = window.APP_DATA.tickets.map((t) => ({ ...t, codes: [] }));
+          // If APP_DATA has a newer dataVersion (e.g. updated itinerary/restaurants), sync them while preserving user logs & checklist
+          const latestVer = window.APP_DATA.dataVersion || 1;
+          if ((parsed.dataVersion || 1) < latestVer) {
+            const customStops = parsed.itinerary.filter((s) => String(s.id || "").startsWith("stop-"));
+            const customRests = parsed.restaurants.filter((r) => String(r.id || "").startsWith("r-custom-"));
+            parsed.itinerary = JSON.parse(JSON.stringify(window.APP_DATA.itinerary)).concat(customStops);
+            parsed.restaurants = customRests.concat(JSON.parse(JSON.stringify(window.APP_DATA.restaurants)));
+            parsed.dataVersion = latestVer;
+          }
           return parsed;
         }
       }
@@ -343,7 +352,8 @@
       .replace(/'/g, "&#39;");
   }
 
-  function googleMapsUrl(query, lat, lng) {
+  function googleMapsUrl(query, lat, lng, directUrl) {
+    if (directUrl && directUrl.trim()) return directUrl.trim();
     const q = query && query.trim() ? query.trim() : `${lat},${lng}`;
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   }
@@ -546,7 +556,7 @@
             <h4>${escapeHtml(stop.title)}</h4>
             <p>${escapeHtml(stop.locationName)}<br/>${escapeHtml(stop.notes || "")}</p>
             <div class="map-popup-actions">
-              <a class="popup-btn primary" href="${googleMapsUrl(stop.locationName, stop.lat, stop.lng)}" target="_blank" rel="noopener">구글 지도</a>
+              <a class="popup-btn primary" href="${googleMapsUrl(stop.locationName, stop.lat, stop.lng, stop.mapUrl)}" target="_blank" rel="noopener">구글 지도</a>
               ${stop.ticketRef ? `<button class="popup-btn" onclick="window.__jumpToTicket('${stop.ticketRef}')">🎫 티켓</button>` : ""}
             </div>
           </div>
@@ -579,7 +589,7 @@
             <h4>${escapeHtml(r.name)}</h4>
             <p><strong>${escapeHtml(r.distanceNote)}</strong><br/>추천: ${escapeHtml(r.signature)}</p>
             <div class="map-popup-actions">
-              <a class="popup-btn" href="${googleMapsUrl(r.nameJp || r.name, r.lat, r.lng)}" target="_blank" rel="noopener">구글 지도</a>
+              <a class="popup-btn" href="${googleMapsUrl(r.nameJp || r.name, r.lat, r.lng, r.mapUrl)}" target="_blank" rel="noopener">구글 지도</a>
               <button class="popup-btn primary" onclick="window.__addRestaurantToPlan('${r.id}')">+ 일정 추가</button>
             </div>
           </div>
@@ -741,7 +751,7 @@
       }
 
       dayStops.forEach((stop, idx) => {
-        const isConfirmed = stop.badge === "예약확정" || stop.badge === "체크인" || stop.badge === "바우처교환" || stop.badge === "사전발권필수";
+        const isConfirmed = ["예약확정", "체크인", "바우처교환", "사전발권필수", "방문예정", "쇼핑예정"].includes(stop.badge);
         const timeRange = stop.endTime ? `${stop.time} – ${stop.endTime}` : stop.time;
         html += `
           <div class="stop-wrapper">
@@ -762,7 +772,7 @@
               ${stop.notes ? `<div class="stop-notes">${escapeHtml(stop.notes)}</div>` : ""}
 
               <div class="stop-actions">
-                <a class="stop-action-btn" href="${googleMapsUrl(stop.locationName, stop.lat, stop.lng)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🗺️ 구글맵</a>
+                <a class="stop-action-btn" href="${googleMapsUrl(stop.locationName, stop.lat, stop.lng, stop.mapUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🗺️ 구글맵</a>
                 ${stop.ticketRef ? `<button class="stop-action-btn ticket-link" data-jump-ticket="${stop.ticketRef}">🎫 티켓 보기</button>` : ""}
                 <button class="stop-action-btn log-link" data-log-from-stop="${stop.id}">💕 추억 기록</button>
                 <button class="stop-action-btn" data-edit-stop="${stop.id}">✏️ 수정</button>
@@ -836,7 +846,7 @@
 
             <div class="rest-actions">
               <button class="btn-outline" data-map-rest="${r.id}">🗺️ 지도 보기</button>
-              <a class="btn-outline" href="${googleMapsUrl(r.nameJp || r.name, r.lat, r.lng)}" target="_blank" rel="noopener">구글 지도</a>
+              <a class="btn-outline" href="${googleMapsUrl(r.nameJp || r.name, r.lat, r.lng, r.mapUrl)}" target="_blank" rel="noopener">구글 지도</a>
               <button class="primary-btn small" data-add-rest-to-plan="${r.id}">+ 일정 추가</button>
             </div>
           </article>
