@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>재연 ♥ 서현 — 도쿄 여행 플래너 & 데이트 아카이브</title>
+
+  <!-- Fonts: Pretendard, Noto Serif KR, JetBrains Mono -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Interactive Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ================= TOP HEADER ================= -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand" id="brandTrigger" title="커플 정보 설정">
+        <span class="brand-mark">♥</span>
+        <div class="brand-text">
+          <h1 id="siteTitleText">재연 ♥ 서현</h1>
+          <span class="brand-sub">DATE ARCHIVE &amp; TRAVEL PLANNER</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="메인 메뉴">
+        <button class="nav-btn active" data-tab="tokyo">
+          <span class="nav-ico">🗺️</span>
+          <span>도쿄 경로·일정</span>
+        </button>
+        <button class="nav-btn" data-tab="restaurants">
+          <span class="nav-ico">🍜</span>
+          <span>근처 맛집</span>
+          <span class="nav-badge" id="navRestCount">16</span>
+        </button>
+        <button class="nav-btn" data-tab="tickets">
+          <span class="nav-ico">🎫</span>
+          <span>예약 티켓</span>
+          <span class="nav-badge">6</span>
+        </button>
+        <button class="nav-btn" data-tab="datelog">
+          <span class="nav-ico">📸</span>
+          <span>데이트 기록</span>
+          <span class="nav-badge" id="navLogCount">2</span>
+        </button>
+        <button class="nav-btn" data-tab="future">
+          <span class="nav-ico">✈️</span>
+          <span>다음 여행</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-pill-btn" id="btnExportData" title="기록 JSON 백업 다운로드">
+          <span>💾</span>
+          <span class="hide-sm">백업</span>
+        </button>
+        <label class="icon-pill-btn" title="백업 파일 불러오기" for="inputImportData">
+          <span>📂</span>
+          <span class="hide-sm">불러오기</span>
+          <input type="file" id="inputImportData" accept=".json" hidden />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTAINER ================= -->
+  <main class="main-container">
+
+    <!-- ======================================================= -->
+    <!-- TAB 1: TOKYO ROUTE PLANNER (MAP + TIMELINE + NEARBY)    -->
+    <!-- ======================================================= -->
+    <section class="tab-panel active" id="tab-tokyo">
+      <!-- Trip Hero Summary -->
+      <div class="trip-hero">
+        <div class="trip-hero-left">
+          <div class="trip-eyebrow">
+            <span class="project-tag">PROJECT #01 · JAPAN</span>
+            <span class="dday-pill" id="ddayBadge">D-1</span>
+            <span class="trip-dates">2026.12.02 (수) — 12.04 (금) · 2박 3일</span>
+          </div>
+          <h2 class="trip-title">도쿄 겨울 데이트 여행</h2>
+          <p class="trip-subtitle">신주쿠 그란벨 호텔 거점 · 해리포터 스튜디오 · 동선별 도쿄 맛집 &amp; 겨울 일루미네이션</p>
+        </div>
+
+        <div class="trip-quick-stats">
+          <div class="stat-chip" data-jump-ticket="flight-out">
+            <span class="stat-label">출국 · ZIPAIR</span>
+            <strong class="stat-val mono">12/2 13:05 → 15:30</strong>
+            <span class="stat-sub">기내 7kg (위탁 없음)</span>
+          </div>
+          <div class="stat-chip" data-jump-ticket="hotel-granbell">
+            <span class="stat-label">숙소 · 2박</span>
+            <strong class="stat-val">신주쿠 그란벨 호텔</strong>
+            <span class="stat-sub">가부키초 · 오에도선 4분</span>
+          </div>
+          <div class="stat-chip highlight" data-jump-ticket="harry-potter">
+            <span class="stat-label">핵심 예약</span>
+            <strong class="stat-val mono">12/3 09:00 해리포터</strong>
+            <span class="stat-sub">08:40까지 도착 필수</span>
+          </div>
+          <div class="stat-chip" data-jump-ticket="flight-in">
+            <span class="stat-label">귀국 · 제주항공</span>
+            <strong class="stat-val mono">12/4 12:05 → 15:10</strong>
+            <span class="stat-sub">N'EX 08:05 · 위탁 15kg</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Critical Reminders Strip -->
+      <div class="alerts-strip">
+        <div class="alert-pill warn">
+          <strong>🧳 출국 수하물:</strong> ZIPAIR ZG46은 무료 위탁 수하물 없음 (기내 7kg) · 귀국 제주항공은 15kg 포함
+        </div>
+        <div class="alert-pill danger">
+          <strong>⚡ 해리포터 필독:</strong> 12/3(목) 08:00 호텔 출발 → 히가시신주쿠역 오에도선 <b>직통 24분</b> → 08:40 전 도착!
+        </div>
+        <div class="alert-pill info">
+          <strong>🚄 N'EX 발권:</strong> 12/4(금) 08:05 신주쿠 출발 전 JR 지정석 발권기에서 QR 승차권 2장 실물 발권 필수
+        </div>
+      </div>
+
+      <!-- Split Workspace: Interactive Map + Day Timeline -->
+      <div class="planner-grid">
+        <!-- LEFT COLUMN: Sticky Interactive Map + Dynamic Nearby Gourmet Strip -->
+        <div class="map-column">
+          <div class="card map-card">
+            <div class="map-toolbar">
+              <div class="day-filter-group" id="dayFilterGroup">
+                <button class="day-pill active" data-day="all">전체 동선</button>
+                <button class="day-pill day-1" data-day="1">Day 1 · 12/2</button>
+                <button class="day-pill day-2" data-day="2">Day 2 · 12/3</button>
+                <button class="day-pill day-3" data-day="3">Day 3 · 12/4</button>
+              </div>
+              <div class="map-controls">
+                <label class="toggle-chip" title="지도 위에 근처 맛집 핀 표시">
+                  <input type="checkbox" id="toggleMapRestaurants" checked />
+                  <span>🍜 맛집 핀</span>
+                </label>
+                <button class="mini-btn" id="btnFocusHotel" title="신주쿠 그란벨 호텔 중심으로 보기">🏨 숙소</button>
+                <button class="mini-btn" id="btnFitBounds" title="선택된 경로 전체 보기">🔍 전체</button>
+              </div>
+            </div>
+
+            <div id="tokyoMap" class="tokyo-map"></div>
+
+            <div class="map-legend">
+              <span class="legend-item"><i class="dot dot-d1"></i>Day 1 입국·신주쿠</span>
+              <span class="legend-item"><i class="dot dot-d2"></i>Day 2 해리포터·도쿄</span>
+              <span class="legend-item"><i class="dot dot-d3"></i>Day 3 N'EX·귀국</span>
+              <span class="legend-item"><i class="dot dot-hotel"></i>신주쿠 그란벨 호텔</span>
+              <span class="legend-item"><i class="dot dot-food"></i>추천 맛집</span>
+            </div>
+          </div>
+
+          <!-- Context-aware Nearby Restaurants Preview Card -->
+          <div class="card nearby-preview-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title" id="nearbySectionTitle">🍜 현재 동선 근처 추천 맛집</h3>
+                <p class="card-desc" id="nearbySectionDesc">선택한 일정 주변의 검증된 도쿄 맛집을 바로 확인하고 일정에 추가하세요</p>
+              </div>
+              <button class="text-link-btn" data-switch-tab="restaurants">전체 맛집 보기 →</button>
+            </div>
+            <div class="nearby-horizontal-list" id="nearbyQuickList"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Day-by-Day Interactive Timeline -->
+        <div class="timeline-column">
+          <div class="card timeline-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">📅 일정 &amp; 이동 경로</h3>
+                <p class="card-desc">장소를 클릭하면 지도에서 위치가 표시됩니다 · 체크박스로 완료 표시 가능</p>
+              </div>
+              <button class="primary-btn small" id="btnOpenAddStop">+ 일정 추가</button>
+            </div>
+
+            <div class="timeline-body" id="itineraryTimeline"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- TAB 2: NEARBY RESTAURANTS EXPLORER                      -->
+    <!-- ======================================================= -->
+    <section class="tab-panel" id="tab-restaurants">
+      <div class="section-header-bar">
+        <div>
+          <h2 class="section-title">🍜 도쿄 동선별 근처 맛집 가이드</h2>
+          <p class="section-subtitle">신주쿠 그란벨 호텔 도보권, 해리포터(도시마엔) &amp; 이케부쿠로, 시부야/하라주쿠 핵심 맛집 큐레이션</p>
+        </div>
+        <button class="primary-btn" id="btnOpenAddRestaurant">+ 나만의 맛집 추가</button>
+      </div>
+
+      <div class="filter-bar card">
+        <div class="filter-group">
+          <span class="filter-label">지역</span>
+          <div class="chip-row" id="restAreaFilters">
+            <button class="filter-chip active" data-area="all">전체</button>
+            <button class="filter-chip" data-area="shinjuku">🏨 신주쿠 (호텔 도보권)</button>
+            <button class="filter-chip" data-area="toshimaen">⚡ 도시마엔 (해리포터)</button>
+            <button class="filter-chip" data-area="ikebukuro">🚆 이케부쿠로</button>
+            <button class="filter-chip" data-area="shibuya">🌃 시부야 · 하라주쿠</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">음식</span>
+          <div class="chip-row" id="restCatFilters">
+            <button class="filter-chip active" data-cat="all">전체</button>
+            <button class="filter-chip" data-cat="gyukatsu">규카츠</button>
+            <button class="filter-chip" data-cat="yakiniku">야키니쿠</button>
+            <button class="filter-chip" data-cat="ramen">라멘/츠케멘</button>
+            <button class="filter-chip" data-cat="sushi">스시</button>
+            <button class="filter-chip" data-cat="izakaya">이자카야</button>
+            <button class="filter-chip" data-cat="dining">양식/피자</button>
+            <button class="filter-chip" data-cat="cafe">카페/바</button>
+          </div>
+        </div>
+
+        <div class="filter-search-row">
+          <input type="text" id="restSearchInput" class="search-input" placeholder="맛집 이름, 메뉴(예: 규카츠, 와규, 버터맥주, 유자) 검색..." />
+          <label class="toggle-chip">
+            <input type="checkbox" id="filterSavedOnly" />
+            <span>❤️ 찜한 맛집만</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="restaurant-grid" id="restaurantGrid"></div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- TAB 3: RESERVATION TICKET WALLET & CHECKLIST            -->
+    <!-- ======================================================= -->
+    <section class="tab-panel" id="tab-tickets">
+      <div class="section-header-bar">
+        <div>
+          <h2 class="section-title">🎫 예약 티켓 &amp; 바우처 지갑</h2>
+          <p class="section-subtitle">전달해주신 6건의 항공권·호텔·교통·입장권 핵심 번호를 클릭 한 번으로 복사하세요</p>
+        </div>
+        <div class="chip-row" id="ticketDayFilters">
+          <button class="filter-chip active" data-tday="all">전체 (6)</button>
+          <button class="filter-chip" data-tday="1">Day 1 입국·호텔</button>
+          <button class="filter-chip" data-tday="2">Day 2 해리포터</button>
+          <button class="filter-chip" data-tday="3">Day 3 N'EX·귀국</button>
+        </div>
+      </div>
+
+      <!-- Ticket Vault PIN Unlock Banner -->
+      <div class="card vault-banner" id="vaultBanner">
+        <div class="vault-info">
+          <span class="vault-icon" id="vaultStatusIcon">🔒</span>
+          <div>
+            <strong id="vaultStatusTitle">예약번호 · PNR · 바우처 번호가 암호화 잠금 상태입니다</strong>
+            <p id="vaultStatusDesc">공개 웹 배포 시 개인정보 보호를 위해 커플 비밀번호를 입력해야 예약번호가 표시됩니다.</p>
+          </div>
+        </div>
+        <form class="vault-form" id="vaultUnlockForm">
+          <input type="password" id="vaultPinInput" placeholder="커플 비밀번호 입력" autocomplete="off" required />
+          <label class="vault-remember">
+            <input type="checkbox" id="vaultRememberDevice" checked />
+            <span>이 기기 유지</span>
+          </label>
+          <button type="submit" class="primary-btn small" id="vaultSubmitBtn">잠금 해제</button>
+        </form>
+        <button type="button" class="secondary-btn" id="vaultLockBtn" style="display:none;">🔒 다시 잠그기</button>
+      </div>
+
+      <div class="tickets-grid" id="ticketsGrid"></div>
+
+      <!-- Pre-Trip & Local Checklist -->
+      <div class="card checklist-card">
+        <div class="card-header-row">
+          <div>
+            <h3 class="card-title">✅ 출발 전 &amp; 현지 필수 체크리스트</h3>
+            <p class="card-desc">진행률: <strong id="checklistProgress">0 / 7</strong> 완료</p>
+          </div>
+          <form class="inline-add-form" id="checklistAddForm">
+            <input type="text" id="checklistNewInput" placeholder="준비물 또는 할 일 추가..." required />
+            <button type="submit" class="primary-btn small">추가</button>
+          </form>
+        </div>
+        <div class="checklist-progress-bar">
+          <div class="checklist-progress-fill" id="checklistBarFill"></div>
+        </div>
+        <ul class="checklist-list" id="checklistList"></ul>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- TAB 4: COUPLE DATE ARCHIVE (다녀온 곳 기록)              -->
+    <!-- ======================================================= -->
+    <section class="tab-panel" id="tab-datelog">
+      <div class="section-header-bar">
+        <div>
+          <h2 class="section-title">📸 재연 ♥ 서현의 데이트 기록</h2>
+          <p class="section-subtitle">함께 다녀온 맛집, 카페, 여행지 추억을 사진과 평점으로 차곡차곡 기록해보세요</p>
+        </div>
+        <button class="primary-btn" id="btnOpenAddDateLog">+ 새 데이트 기록하기</button>
+      </div>
+
+      <div class="datelog-summary-row">
+        <div class="card mini-stat-card">
+          <span class="mini-stat-label">총 기록된 데이트</span>
+          <strong class="mini-stat-num" id="statTotalLogs">2곳</strong>
+        </div>
+        <div class="card mini-stat-card">
+          <span class="mini-stat-label">재방문 의사 100%</span>
+          <strong class="mini-stat-num" id="statRevisitLogs">2곳</strong>
+        </div>
+        <div class="card mini-stat-card">
+          <span class="mini-stat-label">평균 만족도</span>
+          <strong class="mini-stat-num" id="statAvgRating">★ 5.0</strong>
+        </div>
+      </div>
+
+      <div class="filter-bar card">
+        <div class="filter-search-row">
+          <input type="text" id="dateLogSearch" class="search-input" placeholder="장소, 지역, 메뉴, 메모로 추억 검색..." />
+          <div class="chip-row" id="dateLogCatFilters">
+            <button class="filter-chip active" data-lcat="all">전체</button>
+            <button class="filter-chip" data-lcat="카페/식사">카페/식사</button>
+            <button class="filter-chip" data-lcat="산책/야경">산책/야경</button>
+            <button class="filter-chip" data-lcat="여행/나들이">여행/나들이</button>
+            <button class="filter-chip" data-lcat="전시/문화">전시/문화</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="datelog-grid" id="dateLogGrid"></div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- TAB 5: FUTURE TRIPS HUB (다음 여행 계획)                 -->
+    <!-- ======================================================= -->
+    <section class="tab-panel" id="tab-future">
+      <div class="section-header-bar">
+        <div>
+          <h2 class="section-title">✈️ 앞으로 함께 갈 여행 계획</h2>
+          <p class="section-subtitle">첫 번째 프로젝트 '도쿄 여행'을 시작으로, 다음 버킷리스트 여행지를 모아두는 공간입니다</p>
+        </div>
+        <button class="primary-btn" id="btnOpenAddFutureTrip">+ 다음 여행 추가</button>
+      </div>
+
+      <!-- Active Project Card -->
+      <div class="card featured-trip-card">
+        <div class="featured-trip-badge">진행 중인 프로젝트 #01</div>
+        <div class="featured-trip-content">
+          <div>
+            <h3>🗼 도쿄 겨울 데이트 여행 (2026.12.02 – 12.04)</h3>
+            <p>신주쿠 그란벨 호텔 · 해리포터 스튜디오 · 항공/열차 6건 예약 완료</p>
+          </div>
+          <button class="primary-btn" data-switch-tab="tokyo">도쿄 플래너 열기 →</button>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">📌 다음 여행 아이디어 &amp; 버킷리스트</h3>
+      <div class="future-trips-grid" id="futureTripsGrid"></div>
+    </section>
+
+  </main>
+
+  <!-- ================= MODALS ================= -->
+  <!-- 1. Add / Edit Itinerary Stop Modal -->
+  <div class="modal-backdrop" id="modalAddStop" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalStopTitle">새 일정 추가</h3>
+        <button class="modal-close" data-close-modal="modalAddStop">&times;</button>
+      </div>
+      <form id="formAddStop" class="modal-form">
+        <input type="hidden" id="stopEditId" />
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="stopDay">여행 일차</label>
+            <select id="stopDay" required>
+              <option value="1">Day 1 · 12/2 (수)</option>
+              <option value="2">Day 2 · 12/3 (목)</option>
+              <option value="3">Day 3 · 12/4 (금)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="stopCategory">카테고리</label>
+            <select id="stopCategory" required>
+              <option value="spot">📍 관광/데이트</option>
+              <option value="food">🍜 맛집/카페</option>
+              <option value="transit">🚆 이동/교통</option>
+              <option value="activity">🎟️ 액티비티/예약</option>
+              <option value="hotel">🏨 숙소</option>
+              <option value="flight">✈️ 항공</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="stopTime">시작 시간</label>
+            <input type="time" id="stopTime" value="14:00" required />
+          </div>
+          <div class="form-field">
+            <label for="stopEndTime">종료 시간 (선택)</label>
+            <input type="time" id="stopEndTime" value="15:30" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="stopTitle">일정 제목</label>
+          <input type="text" id="stopTitle" placeholder="예: 시부야 스카이 전망대 야경" required />
+        </div>
+
+        <div class="form-field">
+          <label for="stopLocation">장소명 / 주소</label>
+          <input type="text" id="stopLocation" placeholder="예: Shibuya Scramble Square" required />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="stopAreaPreset">지도 위치 빠른 선택</label>
+            <select id="stopAreaPreset">
+              <option value="">직접 입력 / 기본(신주쿠)</option>
+              <option value="35.6961,139.7044">신주쿠 그란벨 호텔</option>
+              <option value="35.6896,139.7006">신주쿠역</option>
+              <option value="35.7448,139.6468">해리포터 스튜디오 (도시마엔)</option>
+              <option value="35.7295,139.7109">이케부쿠로</option>
+              <option value="35.6585,139.7022">시부야</option>
+              <option value="35.6702,139.7027">하라주쿠 · 오모테산도</option>
+              <option value="35.6596,139.7296">롯폰기 힐즈</option>
+              <option value="35.6721,139.7636">긴자</option>
+              <option value="35.7148,139.7967">아사쿠사 센소지</option>
+              <option value="35.6586,139.7454">도쿄타워</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="stopCoords">위도, 경도 (자동 입력됨)</label>
+            <input type="text" id="stopCoords" placeholder="35.6961, 139.7044" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="stopTransit">다음 이동 경로 메모 (선택)</label>
+          <input type="text" id="stopTransit" placeholder="예: JR 야마노테선 15분 이동" />
+        </div>
+
+        <div class="form-field">
+          <label for="stopNotes">메모 / 팁</label>
+          <textarea id="stopNotes" rows="3" placeholder="예약 팁, 추천 메뉴, 사진 스팟 등을 적어두세요"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" data-close-modal="modalAddStop">취소</button>
+          <button type="submit" class="primary-btn">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Add Custom Restaurant Modal -->
+  <div class="modal-backdrop" id="modalAddRestaurant" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>나만의 도쿄 맛집 추가</h3>
+        <button class="modal-close" data-close-modal="modalAddRestaurant">&times;</button>
+      </div>
+      <form id="formAddRestaurant" class="modal-form">
+        <div class="form-field">
+          <label for="restName">가게 이름</label>
+          <input type="text" id="restName" placeholder="예: 이치란 신주쿠 중앙동구점" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="restArea">지역</label>
+            <select id="restArea">
+              <option value="shinjuku">신주쿠 (호텔 주변)</option>
+              <option value="toshimaen">도시마엔 (해리포터)</option>
+              <option value="ikebukuro">이케부쿠로</option>
+              <option value="shibuya">시부야 · 하라주쿠</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="restCat">카테고리</label>
+            <select id="restCat">
+              <option value="ramen">라멘/츠케멘</option>
+              <option value="gyukatsu">규카츠</option>
+              <option value="yakiniku">야키니쿠</option>
+              <option value="sushi">스시</option>
+              <option value="izakaya">이자카야</option>
+              <option value="dining">양식/피자</option>
+              <option value="cafe">카페/바</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="restPrice">예상 가격대</label>
+            <input type="text" id="restPrice" placeholder="예: ¥1,500~2,500" />
+          </div>
+          <div class="form-field">
+            <label for="restHours">영업시간</label>
+            <input type="text" id="restHours" placeholder="예: 11:00 ~ 22:00" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="restSignature">대표 메뉴</label>
+          <input type="text" id="restSignature" placeholder="예: 돈코츠 라멘 & 반숙란" required />
+        </div>
+        <div class="form-field">
+          <label for="restTip">메모 / 웨이팅 팁</label>
+          <textarea id="restTip" rows="2" placeholder="가고 싶은 이유나 예약 팁"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" data-close-modal="modalAddRestaurant">취소</button>
+          <button type="submit" class="primary-btn">맛집 등록</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Add Date Log Memory Modal -->
+  <div class="modal-backdrop" id="modalAddDateLog" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>💕 새 데이트 기록 남기기</h3>
+        <button class="modal-close" data-close-modal="modalAddDateLog">&times;</button>
+      </div>
+      <form id="formAddDateLog" class="modal-form">
+        <div class="form-field">
+          <label for="logTitle">데이트 장소 / 제목</label>
+          <input type="text" id="logTitle" placeholder="예: 도쿄 해리포터 스튜디오 & 버터맥주 데이트" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="logDate">다녀온 날짜</label>
+            <input type="date" id="logDate" required />
+          </div>
+          <div class="form-field">
+            <label for="logRegion">지역</label>
+            <input type="text" id="logRegion" placeholder="예: 서울 성수동 / 일본 도쿄" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="logCategory">카테고리</label>
+            <select id="logCategory">
+              <option value="카페/식사">☕ 카페/식사</option>
+              <option value="산책/야경">🌙 산책/야경</option>
+              <option value="여행/나들이">✈️ 여행/나들이</option>
+              <option value="전시/문화">🎨 전시/문화</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="logRating">만족도 별점</label>
+            <select id="logRating">
+              <option value="5">★★★★★ (최고!)</option>
+              <option value="4">★★★★☆ (좋았어)</option>
+              <option value="3">★★★☆☆ (괜찮아)</option>
+              <option value="2">★★☆☆☆ (아쉬워)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="logMenu">먹은 메뉴 / 하이라이트 (선택)</label>
+          <input type="text" id="logMenu" placeholder="예: 규카츠 정식 & 생맥주" />
+        </div>
+        <div class="form-field">
+          <label for="logPhotoFile">추억 사진 첨부 (선택 · 자동 리사이즈 저장)</label>
+          <input type="file" id="logPhotoFile" accept="image/*" />
+        </div>
+        <div class="form-field">
+          <label for="logMemo">둘만의 후기 &amp; 메모</label>
+          <textarea id="logMemo" rows="3" placeholder="그날의 분위기, 기억에 남는 순간을 남겨보세요" required></textarea>
+        </div>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="logRevisit" checked />
+          <span>다음에 또 가고 싶은 곳 (재방문 의사 있음)</span>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" data-close-modal="modalAddDateLog">취소</button>
+          <button type="submit" class="primary-btn">추억 저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Add Future Trip Modal -->
+  <div class="modal-backdrop" id="modalAddFutureTrip" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>✈️ 다음 여행 버킷리스트 추가</h3>
+        <button class="modal-close" data-close-modal="modalAddFutureTrip">&times;</button>
+      </div>
+      <form id="formAddFutureTrip" class="modal-form">
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="ftDestination">여행지</label>
+            <input type="text" id="ftDestination" placeholder="예: 후쿠오카 & 유후인" required />
+          </div>
+          <div class="form-field">
+            <label for="ftEmoji">아이콘</label>
+            <input type="text" id="ftEmoji" value="♨️" maxlength="4" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="ftSeason">희망 시기</label>
+            <input type="text" id="ftSeason" placeholder="예: 2027년 봄" required />
+          </div>
+          <div class="form-field">
+            <label for="ftStatus">상태</label>
+            <select id="ftStatus">
+              <option value="아이디어">아이디어</option>
+              <option value="버킷리스트">버킷리스트</option>
+              <option value="계획중">계획중</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="ftTheme">가고 싶은 이유 / 핵심 코스</label>
+          <textarea id="ftTheme" rows="3" placeholder="온천 료칸, 모츠나베, 다자이후 산책 등" required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" data-close-modal="modalAddFutureTrip">취소</button>
+          <button type="submit" class="primary-btn">추가하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
